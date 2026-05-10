@@ -1,54 +1,58 @@
 import pandas as pd
 import json
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 
 # --- CONFIGURACIÓN DE RUTAS ---
-# Donde quieres que aparezcan tus reportes finales
-CARPETA_DESTINO = r'C:\Users\pc\Documents\Leads_Diarios'
-# Donde tu página web guarda los datos crudos
+CARPETA_DESTINO = r'C:\Users\pc\Documents\Paginas web\Archivos Excel Formulario'
 ARCHIVO_JSON = r'C:\Users\pc\Documents\Paginas web\frontend\data\leads_acumulados.json'
 
-def crear_excel():
-    # 1. Verificar si existe el origen de datos
+def crear_excel_diario():
+    # 1. Verificar origen de datos
     if not os.path.exists(ARCHIVO_JSON):
-        print(f"Aviso: No se encontró el archivo de datos en {ARCHIVO_JSON}. ¿Ya recibiste leads hoy?")
+        print(f"Aviso: No existe el archivo JSON en {ARCHIVO_JSON}")
         return
 
-    # 2. Crear la carpeta de destino si no existe
-    if not os.path.exists(CARPETA_DESTINO):
-        os.makedirs(CARPETA_DESTINO)
-        print(f"Carpeta creada: {CARPETA_DESTINO}")
+    # 2. Definir la fecha de "Ayer" (lo que vamos a procesar)
+    # Si el script corre el 10 de mayo a las 6am, buscará registros del 09 de mayo
+    ayer = (datetime.now() - timedelta(days=1)).strftime('%d/%m/%Y')
+    fecha_archivo = (datetime.now() - timedelta(days=1)).strftime('%Y-%m-%d')
 
     try:
-        # 3. Leer los datos del JSON (línea por línea)
-        datos = []
+        datos_ayer = []
         with open(ARCHIVO_JSON, 'r', encoding='utf-8') as f:
             for linea in f:
                 if linea.strip():
-                    datos.append(json.loads(linea))
+                    registro = json.loads(linea)
+                    # Filtramos: Solo registros cuya 'fecha_registro' contenga la fecha de ayer
+                    # Nota: Asegúrate que tu API guarde la fecha en formato DD/MM/YYYY
+                    if ayer in registro.get('fecha_registro', ''):
+                        datos_ayer.append(registro)
         
-        if not datos:
-            print("El archivo está vacío.")
+        if not datos_ayer:
+            print(f"No se encontraron leads registrados ayer ({ayer}).")
             return
 
-        # 4. Convertir a Tabla (DataFrame)
-        df = pd.DataFrame(datos)
+        # 3. Crear carpeta si no existe
+        if not os.path.exists(CARPETA_DESTINO):
+            os.makedirs(CARPETA_DESTINO)
 
-        # 5. Generar nombre con fecha (Ej: Reporte_Leads_2026-05-09.xlsx)
-        fecha_hoy = datetime.now().strftime('%Y-%m-%d')
-        nombre_archivo = f'Reporte_Leads_{fecha_hoy}.xlsx'
+        # 4. Generar Excel
+        df = pd.DataFrame(datos_ayer)
+        nombre_archivo = f'Reporte_Leads_Corte_{fecha_archivo}.xlsx'
         ruta_final = os.path.join(CARPETA_DESTINO, nombre_archivo)
 
-        # 6. Exportar a Excel con formato
+        # Estilo básico y guardado
         df.to_excel(ruta_final, index=False)
+        
         print(f"---")
-        print(f"✅ EXCEL GENERADO EXITOSAMENTE")
-        print(f"📁 Ubicación: {ruta_final}")
+        print(f"✅ REPORTE DIARIO GENERADO (Corte: {ayer})")
+        print(f"📁 Archivo: {nombre_archivo}")
+        print(f"📍 Carpeta: {CARPETA_DESTINO}")
         print(f"---")
 
     except Exception as e:
-        print(f"❌ Error al procesar el archivo: {e}")
+        print(f"❌ Error al procesar: {e}")
 
 if __name__ == "__main__":
-    crear_excel()
+    crear_excel_diario()

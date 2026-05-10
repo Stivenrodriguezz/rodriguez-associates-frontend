@@ -10,27 +10,30 @@ interface DiagnosticoModalProps {
 export default function DiagnosticoModal({ isOpen, onClose }: DiagnosticoModalProps) {
   const [formData, setFormData] = useState({
     nombre: '',
-    email: '',
+    empresa: '',
+    correo: '',
     telefono: '',
-    area: '',
+    servicio: '',
+    mensaje: '',
   });
 
   const [enviado, setEnviado] = useState(false);
   const [cargando, setCargando] = useState(false);
 
-  const areas = [
-    'Diagnóstico y análisis de procesos',
-    'Rediseño operativo y eficiencia',
-    'Automatización de procesos',
-    'Desarrollo de sistemas a medida',
-    'Control y visualización de datos',
-    'Optimización de rentabilidad',
-    'Escalamiento del negocio',
-    'No estoy seguro (necesito diagnóstico)',
-  ];
+  // ÁREAS ORDENADAS ALFABÉTICAMENTE
+  const servicios = [
+    'Arquitectura Operativa',
+    'Automatización Empresarial',
+    'Compliance Legal',
+    'Desarrollo de Software',
+    'Diagnóstico Estratégico',
+    'Escalabilidad Operativa',
+    'Optimización Financiera',
+    'Transformación Digital',
+  ].sort();
 
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
   ) => {
     setFormData({
       ...formData,
@@ -43,30 +46,27 @@ export default function DiagnosticoModal({ isOpen, onClose }: DiagnosticoModalPr
     setCargando(true);
 
     try {
-      const response = await fetch('http://localhost:8080/api/contact', {
+      const response = await fetch('/api/save-lead', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
       });
 
       if (response.ok) {
         setEnviado(true);
         setTimeout(() => {
-          setFormData({ nombre: '', email: '', telefono: '', area: '' });
+          setFormData({ nombre: '', empresa: '', correo: '', telefono: '', servicio: '', mensaje: '' });
           setEnviado(false);
           setCargando(false);
           onClose();
-        }, 2000);
+        }, 2500);
       } else {
+        alert('Error al registrar la información.');
         setCargando(false);
-        alert('Error al enviar. Intenta de nuevo.');
       }
     } catch (error) {
-      console.error('Error al enviar:', error);
+      alert('Error de conexión con el servidor local.');
       setCargando(false);
-      alert('Error de conexión con el servidor.');
     }
   };
 
@@ -74,154 +74,79 @@ export default function DiagnosticoModal({ isOpen, onClose }: DiagnosticoModalPr
 
   return (
     <>
-      {/* OVERLAY OSCURO */}
-      <div
-        className="fixed inset-0 bg-black/70 z-40 transition-opacity duration-300"
-        onClick={onClose}
-      />
+      <div className="fixed inset-0 bg-black/80 z-40 backdrop-blur-sm" onClick={onClose} />
 
-      {/* MODAL */}
-      <div className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-[#0A0E27] border-2 border-[#D4AF37] rounded-lg p-8 md:p-12 w-full max-w-2xl max-h-[90vh] overflow-y-auto z-50 shadow-2xl shadow-[#D4AF37]/30">
-        {/* BOTÓN CERRAR */}
-        <button
-          onClick={onClose}
-          className="absolute top-6 right-6 text-[#A0A0A0] hover:text-[#D4AF37] text-2xl transition-colors font-bold"
-        >
-          ✕
-        </button>
+      <div className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-[#0A0E27] border-2 border-[#D4AF37]/50 rounded-2xl p-8 md:p-10 w-full max-w-2xl max-h-[95vh] overflow-y-auto z-50 shadow-2xl">
+        
+        <button onClick={onClose} className="absolute top-6 right-6 text-[#A0A0A0] hover:text-[#D4AF37] text-xl">✕</button>
 
         {!enviado ? (
           <>
-            {/* ENCABEZADO */}
             <div className="mb-8">
-              <h2 className="text-3xl md:text-4xl font-bold text-[#F5F5F5] mb-4">
-                Convirtamos la <span className="text-[#D4AF37]">ineficiencia</span> en control
-              </h2>
-              <p className="text-lg text-[#E8E8E8] font-light leading-relaxed">
-                Descríbanos su situación actual.
-                <br />
-                <span className="text-[#D4AF37] font-semibold">
-                  Nos encargamos de estructurar la solución.
-                </span>
-              </p>
+              <p className="uppercase tracking-[0.3em] text-[#D4AF37] text-xs mb-2">Intervención de Élite</p>
+              <h2 className="text-3xl font-bold text-[#F5F5F5] mb-2">Solicitar Diagnóstico</h2>
             </div>
 
-            {/* SEPARADOR */}
-            <div className="h-px bg-gradient-to-r from-[#D4AF37] via-[#404040] to-transparent mb-8" />
-
-            {/* FORMULARIO */}
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {/* NOMBRE */}
-              <div>
-                <label className="block text-[#F5F5F5] font-semibold mb-2 text-sm">
-                  Nombre completo
-                </label>
-                <input
-                  type="text"
-                  name="nombre"
-                  value={formData.nombre}
-                  onChange={handleChange}
-                  required
-                  className="w-full bg-[#1A1F3A] border border-[#404040] text-[#F5F5F5] px-4 py-3 rounded focus:border-[#D4AF37] focus:outline-none transition-colors placeholder-[#A0A0A0]"
-                  placeholder="Tu nombre"
-                />
+              <div className="md:col-span-1">
+                <label className="block text-[#D4AF37] text-[10px] uppercase tracking-widest mb-2">Nombre completo</label>
+                <input type="text" name="nombre" value={formData.nombre} onChange={handleChange} required className="w-full bg-[#11162F] border border-[#D4AF37]/20 text-[#F5F5F5] px-4 py-3 rounded-xl focus:border-[#D4AF37] outline-none transition-all" placeholder="Nombre" />
               </div>
 
-              {/* EMAIL */}
-              <div>
-                <label className="block text-[#F5F5F5] font-semibold mb-2 text-sm">
-                  Correo corporativo
-                </label>
-                <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  required
-                  className="w-full bg-[#1A1F3A] border border-[#404040] text-[#F5F5F5] px-4 py-3 rounded focus:border-[#D4AF37] focus:outline-none transition-colors placeholder-[#A0A0A0]"
-                  placeholder="tu@empresa.com"
-                />
+              {/* EMPRESA */}
+              <div className="md:col-span-1">
+                <label className="block text-[#D4AF37] text-[10px] uppercase tracking-widest mb-2">Empresa</label>
+                <input type="text" name="empresa" value={formData.empresa} onChange={handleChange} required className="w-full bg-[#11162F] border border-[#D4AF37]/20 text-[#F5F5F5] px-4 py-3 rounded-xl focus:border-[#D4AF37] outline-none transition-all" placeholder="Compañía" />
+              </div>
+
+              {/* CORREO */}
+              <div className="md:col-span-1">
+                <label className="block text-[#D4AF37] text-[10px] uppercase tracking-widest mb-2">Correo corporativo</label>
+                <input type="email" name="correo" value={formData.correo} onChange={handleChange} required className="w-full bg-[#11162F] border border-[#D4AF37]/20 text-[#F5F5F5] px-4 py-3 rounded-xl focus:border-[#D4AF37] outline-none transition-all" placeholder="tu@empresa.com" />
               </div>
 
               {/* TELÉFONO */}
-              <div>
-                <label className="block text-[#F5F5F5] font-semibold mb-2 text-sm">
-                  Número de contacto
-                </label>
-                <input
-                  type="tel"
-                  name="telefono"
-                  value={formData.telefono}
-                  onChange={handleChange}
-                  required
-                  className="w-full bg-[#1A1F3A] border border-[#404040] text-[#F5F5F5] px-4 py-3 rounded focus:border-[#D4AF37] focus:outline-none transition-colors placeholder-[#A0A0A0]"
-                  placeholder="+57 300 000 0000"
-                />
+              <div className="md:col-span-1">
+                <label className="block text-[#D4AF37] text-[10px] uppercase tracking-widest mb-2">Teléfono</label>
+                <input type="tel" name="telefono" value={formData.telefono} onChange={handleChange} required className="w-full bg-[#11162F] border border-[#D4AF37]/20 text-[#F5F5F5] px-4 py-3 rounded-xl focus:border-[#D4AF37] outline-none transition-all" placeholder="+57..." />
               </div>
 
-              {/* SELECT - ÁREA */}
-              <div>
-                <label className="block text-[#F5F5F5] font-semibold mb-2 text-sm">
-                  ¿Qué área desea optimizar?
-                </label>
-                <select
-                  name="area"
-                  value={formData.area}
-                  onChange={handleChange}
-                  required
-                  className="w-full bg-[#1A1F3A] border border-[#404040] text-[#F5F5F5] px-4 py-3 rounded focus:border-[#D4AF37] focus:outline-none transition-colors cursor-pointer"
-                >
+              {/* TIPO DE INTERVENCIÓN */}
+              <div className="md:col-span-2">
+                <label className="block text-[#D4AF37] text-[10px] uppercase tracking-widest mb-2">Tipo de intervención</label>
+                <select name="servicio" value={formData.servicio} onChange={handleChange} required className="w-full bg-[#11162F] border border-[#D4AF37]/20 text-[#F5F5F5] px-4 py-3 rounded-xl focus:border-[#D4AF37] outline-none cursor-pointer">
                   <option value="">Selecciona una opción</option>
-                  {areas.map((area) => (
-                    <option key={area} value={area}>
-                      {area}
-                    </option>
-                  ))}
+                  {servicios.map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
               </div>
 
-              {/* SEPARADOR */}
-              <div className="h-px bg-gradient-to-r from-[#D4AF37] via-[#404040] to-transparent" />
-
-              {/* BOTONES */}
-              <div className="flex gap-4">
-                <button
-                  type="submit"
-                  disabled={cargando}
-                  className="flex-1 bg-[#D4AF37] text-[#0A0E27] font-semibold py-3 rounded hover:bg-[#9D7B1F] transition-colors uppercase tracking-widest disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {cargando ? 'Enviando...' : 'Solicitar diagnóstico'}
-                </button>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="flex-1 border-2 border-[#D4AF37] text-[#D4AF37] font-semibold py-3 rounded hover:bg-[#D4AF37]/10 transition-colors uppercase tracking-widest"
-                >
-                  Cancelar
-                </button>
+              {/* ESCENARIO ACTUAL */}
+              <div className="md:col-span-2">
+                <label className="block text-[#D4AF37] text-[10px] uppercase tracking-widest mb-2">Escenario actual</label>
+                <textarea name="mensaje" value={formData.mensaje} onChange={handleChange} rows={3} required className="w-full bg-[#11162F] border border-[#D4AF37]/20 text-[#F5F5F5] px-4 py-3 rounded-xl focus:border-[#D4AF37] outline-none transition-all resize-none" placeholder="Breve descripción de la necesidad operativa..." />
               </div>
 
-              {/* AVISO PRIVACIDAD */}
-              <p className="text-xs text-[#A0A0A0] text-center">
-                Tus datos serán procesados según nuestra{' '}
-                <a href="/privacy" className="text-[#D4AF37] hover:underline">
-                  política de privacidad
-                </a>
-              </p>
+              {/* POLÍTICA DE PRIVACIDAD */}
+              <div className="md:col-span-2 flex items-start gap-3">
+                <input type="checkbox" id="privacy-modal" required className="mt-1 accent-[#D4AF37]" />
+                <label htmlFor="privacy-modal" className="text-[11px] text-[#A0A0A0] leading-tight">
+                  Acepto la <span className="text-[#D4AF37]">Política de Privacidad</span>. Nuestra empresa se compromete a proteger y respetar tu privacidad; utilizaremos tus datos únicamente con fines comerciales, estratégicos y de marketing.
+                </label>
+              </div>
+
+              <button type="submit" disabled={cargando} className="md:col-span-2 bg-[#D4AF37] text-[#0A0E27] font-bold py-4 rounded-xl hover:bg-[#C19B2E] transition-all uppercase tracking-[0.2em] text-xs shadow-lg shadow-[#D4AF37]/10 disabled:opacity-50">
+                {cargando ? 'Enviando...' : 'Solicitar Diagnóstico Estratégico'}
+              </button>
             </form>
           </>
         ) : (
-          /* MENSAJE DE ÉXITO */
           <div className="flex flex-col items-center justify-center py-12 text-center">
-            <div className="w-16 h-16 bg-[#D4AF37] rounded-full flex items-center justify-center mb-6">
-              <span className="text-3xl text-[#0A0E27] font-bold">✓</span>
+            <div className="w-16 h-16 bg-[#D4AF37]/10 border border-[#D4AF37] rounded-full flex items-center justify-center mb-6">
+              <span className="text-2xl text-[#D4AF37]">✓</span>
             </div>
-            <h3 className="text-2xl font-bold text-[#F5F5F5] mb-2">¡Perfecto!</h3>
-            <p className="text-[#E8E8E8] mb-4">
-              Hemos recibido tu solicitud. <br />
-              Nuestro equipo se contactará en breve.
-            </p>
-            <p className="text-sm text-[#A0A0A0]">Cerrando en unos segundos...</p>
+            <h3 className="text-2xl font-bold text-[#F5F5F5] mb-2">Solicitud Recibida</h3>
+            <p className="text-[#B8B8B8] text-sm">La información ha sido integrada a nuestro sistema local.</p>
           </div>
         )}
       </div>
