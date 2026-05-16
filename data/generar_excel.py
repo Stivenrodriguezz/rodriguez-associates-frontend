@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 
 # --- CONFIGURACIÓN DE RUTAS ---
 CARPETA_DESTINO = r'C:\Users\pc\Documents\Paginas web\Archivos Excel Formulario'
-ARCHIVO_JSON = r'C:\Users\pc\Documents\Paginas web\frontend\data\leads_acumulados.json'
+ARCHIVO_JSON = r'C:\Users\pc\Documents\Paginas web\frontend\data\leads_acumulados.ndjson'
 
 def crear_excel_diario():
     # 1. Verificar origen de datos

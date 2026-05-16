@@ -1,35 +1,127 @@
 import { NextResponse } from 'next/server';
+import twilio from 'twilio';
 import fs from 'fs';
 import path from 'path';
+import * as XLSX from 'xlsx';
+
+export const dynamic = 'force-dynamic';
+
+interface LeadExcel {
+  'TIMESTAMP': string;
+  'NOMBRE CLIENTE': string;
+  'EMPRESA': string;
+  'CORREO CORPORATIVO': string;
+  'TELÉFONO': string;
+  'INTERVENCIÓN SELECCIONADA': string;
+  'ESCENARIO OPERATIVO': string;
+}
 
 export async function POST(request: Request) {
+  console.log('🚀 [PROCESO CENTRAL] Petición entrante detectada.');
+  
+  let data;
   try {
-    const data = await request.json();
-    
-    // Ruta hacia la carpeta 'data' en la raíz de tu proyecto
-    const folderPath = path.join(process.cwd(), 'data');
-    const filePath = path.join(folderPath, 'leads_acumulados.json');
+    data = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'JSON inválido' }, { status: 400 });
+  }
 
-    // Crear la carpeta si no existe
-    if (!fs.existsSync(folderPath)) {
-      fs.mkdirSync(folderPath, { recursive: true });
+  const { nombre, empresa, correo, telefono, servicio, mensaje } = data;
+  const timestampActual = new Date().toISOString();
+
+  // =================================================================
+  // PASO 1: REGISTRO INMEDIATO EN .NDJSON
+  // =================================================================
+  try {
+    const dirDataPath = path.join(process.cwd(), 'data');
+    const ndjsonFilePath = path.join(dirDataPath, 'leads_acumulados.ndjson');
+
+    if (!fs.existsSync(dirDataPath)) {
+      fs.mkdirSync(dirDataPath, { recursive: true });
     }
 
-    // CREACIÓN DEL REGISTRO
-    const registro = {
-      ...data,
-      // Cambiamos 'fecha_sistema' por 'fecha_registro' para que Python lo reconozca
-      fecha_registro: new Date().toLocaleString('es-CO', { timeZone: 'America/Bogota' }),
-      timestamp: Date.now() 
+    const leadData = { timestamp: timestampActual, nombre, empresa, correo, telefono, servicio, mensaje };
+    fs.appendFileSync(ndjsonFilePath, JSON.stringify(leadData) + '\n', 'utf-8');
+    console.log('✅ [PASO 1] Grabado con éxito en leads_acumulados.ndjson');
+  } catch (ndjsonError) {
+    console.error('❌ [ERROR PASO 1] Fallo al escribir en .ndjson:', ndjsonError);
+  }
+
+  // =================================================================
+  // PASO 2: ESCRITURA EN EXCEL (CON FILTRO ANTIBLOQUEO)
+  // =================================================================
+  try {
+    const carpetaExcelDestino = 'C:\\Users\\pc\\Documents\\Paginas web\\Archivos Excel Formulario';
+    let excelFilePath = path.join(carpetaExcelDestino, 'Leads_Consolidado.xlsx');
+
+    if (!fs.existsSync(carpetaExcelDestino)) {
+      fs.mkdirSync(carpetaExcelDestino, { recursive: true });
+    }
+
+    const workbook = XLSX.utils.book_new();
+    let datosExistentes: LeadExcel[] = [];
+
+    const nuevaFilaExcel: LeadExcel = {
+      'TIMESTAMP': timestampActual,
+      'NOMBRE CLIENTE': nombre || 'No especificado',
+      'EMPRESA': empresa || 'No especificada',
+      'CORREO CORPORATIVO': correo || 'No especificado',
+      'TELÉFONO': telefono || 'No especificado',
+      'INTERVENCIÓN SELECCIONADA': servicio || 'Contacto General',
+      'ESCENARIO OPERATIVO': mensaje || 'Sin mensaje adicional'
     };
 
-    // Guardar usando UTF-8 para evitar errores con tildes (como en "Optimización")
-    fs.appendFileSync(filePath, JSON.stringify(registro) + '\n', 'utf8');
-    
-    return NextResponse.json({ message: "Guardado exitosamente en el servidor local" }, { status: 200 });
+    if (fs.existsSync(excelFilePath)) {
+      try {
+        const existingWorkbook = XLSX.readFile(excelFilePath);
+        const nombreHoja = existingWorkbook.SheetNames[0];
+        datosExistentes = XLSX.utils.sheet_to_json<LeadExcel>(existingWorkbook.Sheets[nombreHoja]);
+        console.log(`📊 [EXCEL] Archivo base leído de forma correcta. Registros: ${datosExistentes.length}`);
+      } catch {
+        console.error('⚠️ [AVISO EXCEL] Archivo bloqueado. Generando persistencia en archivo alterno.');
+        excelFilePath = path.join(carpetaExcelDestino, `Leads_Respaldo_${new Date().getTime()}.xlsx`);
+        datosExistentes = [];
+      }
+    }
 
-  } catch (error) {
-    console.error("Error guardando lead:", error);
-    return NextResponse.json({ error: "Error interno en el servidor local" }, { status: 500 });
+    datosExistentes.push(nuevaFilaExcel);
+    const nuevaHoja = XLSX.utils.json_to_sheet(datosExistentes);
+    XLSX.utils.book_append_sheet(workbook, nuevaHoja, 'Leads Activos');
+
+    const excelBuffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+    fs.writeFileSync(excelFilePath, excelBuffer);
+    console.log(`✅ [PASO 2] Excel procesado con éxito en: ${excelFilePath}`);
+  } catch (excelError) {
+    console.error('❌ [ERROR PASO 2] Error controlado en módulo de Excel:', excelError);
   }
+
+  // =================================================================
+  // PASO 3: NOTIFICACIÓN WHATSAPP VÍA TWILIO
+  // =================================================================
+  try {
+    const accountSid = process.env.TWILIO_ACCOUNT_SID;
+    const authToken = process.env.TWILIO_AUTH_TOKEN;
+    const whatsappNumber = process.env.TWILIO_WHATSAPP_NUMBER;
+
+    if (!accountSid || !authToken || !whatsappNumber) {
+      console.error('⚠️ [TWILIO] Variables de entorno ausentes en .env.local');
+    } else if (telefono) {
+      const client = twilio(accountSid, authToken);
+      const numeroDestino = telefono.startsWith('+') ? telefono : `+57${telefono}`;
+      const cuerpoMensaje = `Hola ${nombre}, gracias por registrarte en Rodríguez & Associates. Hemos recibido tu solicitud para la intervención de: ${servicio || 'Contacto General'}. Pronto nos comunicaremos contigo.`;
+
+      console.log(`📤 [TWILIO] Despachando notificación a whatsapp:${numeroDestino}...`);
+      
+      await client.messages.create({
+        from: `whatsapp:${whatsappNumber}`,
+        body: cuerpoMensaje,
+        to: `whatsapp:${numeroDestino}`
+      });
+      console.log('✅ [PASO 3] WhatsApp enviado de forma exitosa.');
+    }
+  } catch (twilioError) {
+    console.error('❌ [ERROR PASO 3] Error al disparar el gateway de Twilio:', twilioError);
+  }
+
+  return NextResponse.json({ success: true, message: 'Flujo de datos procesado de forma resiliente.' });
 }

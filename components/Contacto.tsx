@@ -12,8 +12,19 @@ export default function Contacto() {
     mensaje: '',
   });
 
-  // Estado para no duplicar clics (opcional, pero recomendado)
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [cargando, setCargando] = useState(false);
+
+  const servicios = [
+    'Arquitectura de Ecosistemas Automatizados',
+    'Auditoría de Ingeniería y Eficiencia Operativa',
+    'Business Intelligence & Dashboards de Control',
+    'Centralización y Gobernanza de Datos',
+    'Desarrollo de Terminales Digitales de Alto Impacto',
+    'Infraestructura Digital Unificada',
+    'Ingeniería de Escalamiento Empresarial',
+    'Ingeniería de Infoproductos y Modelos de Suscripción',
+    'Performance Marketing & Arquitectura de Growth',
+  ];
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -24,30 +35,35 @@ export default function Contacto() {
     });
   };
 
-  // --- AQUÍ ESTÁ LA ÚNICA MODIFICACIÓN: LA LÓGICA DE GUARDADO ---
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
+    setCargando(true);
 
     try {
+      // CORRECCIÓN CRÍTICA: Apuntar al endpoint raíz donde está toda la lógica activa
       const response = await fetch('/api/save-lead', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          nombre: formData.nombre,
+          empresa: formData.empresa,
+          correo: formData.correo,
+          telefono: formData.telefono,
+          servicio: formData.servicio,
+          mensaje: formData.mensaje,
+        }),
       });
 
       if (response.ok) {
-        alert('✅ Solicitud enviada correctamente y registrada en el sistema local.');
-        setFormData({
-          nombre: '', empresa: '', correo: '', telefono: '', servicio: '', mensaje: '',
-        });
+        alert('Solicitud enviada correctamente.');
+        setFormData({ nombre: '', empresa: '', correo: '', telefono: '', servicio: '', mensaje: '' });
       } else {
-        alert('❌ Error al registrar localmente.');
+        alert('Error al registrar la información en el servidor local.');
       }
-    } catch (error) {
-      alert('❌ Error de conexión con el servidor local.');
+    } catch {
+      alert('Error de conexión con el servidor local.');
     } finally {
-      setIsSubmitting(false);
+      setCargando(false);
     }
   };
 
@@ -208,14 +224,10 @@ export default function Contacto() {
                   className="w-full bg-[#0A0E27] border border-[#D4AF37]/20 focus:border-[#D4AF37] rounded-xl px-5 py-4 text-[#F5F5F5] outline-none transition-all"
                 >
                   <option value="">Selecciona una opción</option>
-                  <option>Arquitectura Operativa</option>
-                  <option>Automatización Empresarial</option>
-                  <option>Desarrollo de Software</option>
-                  <option>Optimización Financiera</option>
-                  <option>Compliance Legal</option>
-                  <option>Diagnóstico Estratégico</option>
-                  <option>Transformación Digital</option>
-                  <option>Escalabilidad Operativa</option>
+                  {servicios.map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                  <option value="Aún no sé, necesito ayuda">Aún no sé, necesito ayuda</option>
                 </select>
               </div>
 
@@ -243,21 +255,17 @@ export default function Contacto() {
                   className="mt-1 w-4 h-4 cursor-pointer rounded border border-[#D4AF37]/40 bg-transparent accent-[#D4AF37]"
                 />
                 <label htmlFor="privacy" className="text-sm leading-relaxed text-[#A0A0A0] font-light">
-                  Acepto la <span className="text-[#D4AF37]">Política de Privacidad</span>.
-                  Nuestra empresa se compromete a proteger y respetar tu
-                  privacidad; utilizaremos tus datos únicamente con fines
-                  comerciales, estratégicos y de marketing. Puedes cambiar
-                  tus preferencias en cualquier momento.
+                  Acepto la <span className="text-[#D4AF37]">Política de Privacidad</span>. Nuestra empresa se compromete a proteger y respetar tu privacidad; utilizaremos tus datos únicamente con fines comerciales, estratégicos y de marketing. Puedes cambiar tus preferences en cualquier momento.
                 </label>
               </div>
 
               {/* BOTÓN */}
               <button
                 type="submit"
-                disabled={isSubmitting}
-                className="w-full bg-[#D4AF37] hover:bg-[#C19B2E] disabled:bg-gray-600 text-[#0A0E27] font-bold uppercase tracking-[0.2em] py-5 rounded-xl transition-all duration-300 shadow-[0_0_30px_rgba(212,175,55,0.25)]"
+                disabled={cargando}
+                className="w-full bg-[#D4AF37] hover:bg-[#C19B2E] text-[#0A0E27] font-bold uppercase tracking-[0.2em] py-5 rounded-xl transition-all duration-300 shadow-[0_0_30px_rgba(212,175,55,0.25)] disabled:opacity-50"
               >
-                {isSubmitting ? 'Procesando...' : 'Solicitar Diagnóstico Estratégico'}
+                {cargando ? 'Procesando...' : 'Solicitar Diagnóstico Estratégico'}
               </button>
 
             </form>

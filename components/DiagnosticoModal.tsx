@@ -20,17 +20,17 @@ export default function DiagnosticoModal({ isOpen, onClose }: DiagnosticoModalPr
   const [enviado, setEnviado] = useState(false);
   const [cargando, setCargando] = useState(false);
 
-  // ÁREAS ORDENADAS ALFABÉTICAMENTE
   const servicios = [
-    'Arquitectura Operativa',
-    'Automatización Empresarial',
-    'Compliance Legal',
-    'Desarrollo de Software',
-    'Diagnóstico Estratégico',
-    'Escalabilidad Operativa',
-    'Optimización Financiera',
-    'Transformación Digital',
-  ].sort();
+    'Arquitectura de Ecosistemas Automatizados',
+    'Auditoría de Ingeniería y Eficiencia Operativa',
+    'Business Intelligence & Dashboards de Control',
+    'Centralización y Gobernanza de Datos',
+    'Desarrollo de Terminales Digitales de Alto Impacto',
+    'Infraestructura Digital Unificada',
+    'Ingeniería de Escalamiento Empresarial',
+    'Ingeniería de Infoproductos y Modelos de Suscripción',
+    'Performance Marketing & Arquitectura de Growth',
+  ];
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
@@ -49,7 +49,14 @@ export default function DiagnosticoModal({ isOpen, onClose }: DiagnosticoModalPr
       const response = await fetch('/api/save-lead', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          nombre: formData.nombre,
+          empresa: formData.empresa,
+          correo: formData.correo,
+          telefono: formData.telefono,
+          servicio: formData.servicio,
+          mensaje: formData.mensaje,
+        }),
       });
 
       if (response.ok) {
@@ -61,10 +68,10 @@ export default function DiagnosticoModal({ isOpen, onClose }: DiagnosticoModalPr
           onClose();
         }, 2500);
       } else {
-        alert('Error al registrar la información.');
+        alert('Error en la respuesta del servidor local.');
         setCargando(false);
       }
-    } catch (error) {
+    } catch {
       alert('Error de conexión con el servidor local.');
       setCargando(false);
     }
@@ -88,46 +95,40 @@ export default function DiagnosticoModal({ isOpen, onClose }: DiagnosticoModalPr
             </div>
 
             <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {/* NOMBRE */}
-              <div className="md:col-span-1">
+              <div>
                 <label className="block text-[#D4AF37] text-[10px] uppercase tracking-widest mb-2">Nombre completo</label>
                 <input type="text" name="nombre" value={formData.nombre} onChange={handleChange} required className="w-full bg-[#11162F] border border-[#D4AF37]/20 text-[#F5F5F5] px-4 py-3 rounded-xl focus:border-[#D4AF37] outline-none transition-all" placeholder="Nombre" />
               </div>
 
-              {/* EMPRESA */}
-              <div className="md:col-span-1">
+              <div>
                 <label className="block text-[#D4AF37] text-[10px] uppercase tracking-widest mb-2">Empresa</label>
                 <input type="text" name="empresa" value={formData.empresa} onChange={handleChange} required className="w-full bg-[#11162F] border border-[#D4AF37]/20 text-[#F5F5F5] px-4 py-3 rounded-xl focus:border-[#D4AF37] outline-none transition-all" placeholder="Compañía" />
               </div>
 
-              {/* CORREO */}
-              <div className="md:col-span-1">
+              <div>
                 <label className="block text-[#D4AF37] text-[10px] uppercase tracking-widest mb-2">Correo corporativo</label>
                 <input type="email" name="correo" value={formData.correo} onChange={handleChange} required className="w-full bg-[#11162F] border border-[#D4AF37]/20 text-[#F5F5F5] px-4 py-3 rounded-xl focus:border-[#D4AF37] outline-none transition-all" placeholder="tu@empresa.com" />
               </div>
 
-              {/* TELÉFONO */}
-              <div className="md:col-span-1">
+              <div>
                 <label className="block text-[#D4AF37] text-[10px] uppercase tracking-widest mb-2">Teléfono</label>
                 <input type="tel" name="telefono" value={formData.telefono} onChange={handleChange} required className="w-full bg-[#11162F] border border-[#D4AF37]/20 text-[#F5F5F5] px-4 py-3 rounded-xl focus:border-[#D4AF37] outline-none transition-all" placeholder="+57..." />
               </div>
 
-              {/* TIPO DE INTERVENCIÓN */}
               <div className="md:col-span-2">
                 <label className="block text-[#D4AF37] text-[10px] uppercase tracking-widest mb-2">Tipo de intervención</label>
                 <select name="servicio" value={formData.servicio} onChange={handleChange} required className="w-full bg-[#11162F] border border-[#D4AF37]/20 text-[#F5F5F5] px-4 py-3 rounded-xl focus:border-[#D4AF37] outline-none cursor-pointer">
                   <option value="">Selecciona una opción</option>
                   {servicios.map((s) => <option key={s} value={s}>{s}</option>)}
+                  <option value="Aún no sé, necesito ayuda">Aún no sé, necesito ayuda</option>
                 </select>
               </div>
 
-              {/* ESCENARIO ACTUAL */}
               <div className="md:col-span-2">
                 <label className="block text-[#D4AF37] text-[10px] uppercase tracking-widest mb-2">Escenario actual</label>
                 <textarea name="mensaje" value={formData.mensaje} onChange={handleChange} rows={3} required className="w-full bg-[#11162F] border border-[#D4AF37]/20 text-[#F5F5F5] px-4 py-3 rounded-xl focus:border-[#D4AF37] outline-none transition-all resize-none" placeholder="Breve descripción de la necesidad operativa..." />
               </div>
 
-              {/* POLÍTICA DE PRIVACIDAD */}
               <div className="md:col-span-2 flex items-start gap-3">
                 <input type="checkbox" id="privacy-modal" required className="mt-1 accent-[#D4AF37]" />
                 <label htmlFor="privacy-modal" className="text-[11px] text-[#A0A0A0] leading-tight">

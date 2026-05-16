@@ -141,12 +141,7 @@ export default function ServicioModal({
             Volver
           </button>
 
-          <button
-            onClick={onClose}
-            className="flex-1 border-2 border-[#D4AF37] text-[#D4AF37] font-semibold py-3 rounded hover:bg-[#D4AF37]/10 transition-colors uppercase tracking-widest"
-          >
-            Solicitar más información
-          </button>
+         
         </div>
       </div>
     </>
